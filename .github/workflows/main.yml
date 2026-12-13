@@ -1,0 +1,459 @@
+name: Build D-Kart APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create D-Kart Android Project
+        run: |
+          mkdir -p app/src/main/java/com/diwanji/dkart
+          mkdir -p app/src/main/res/layout
+          mkdir -p app/src/main/res/values
+
+          cat << 'EOF' > settings.gradle
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "D-Kart"
+          include ':app'
+          EOF
+
+          cat << 'EOF' > build.gradle
+          plugins {
+              id 'com.android.application' version '8.2.2' apply false
+          }
+          EOF
+
+          cat << 'EOF' > gradle.properties
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          android.enableJetifier=true
+          EOF
+
+          cat << 'EOF' > app/build.gradle
+          plugins {
+              id 'com.android.application'
+          }
+
+          android {
+              namespace 'com.diwanji.dkart'
+              compileSdk 34
+
+              defaultConfig {
+                  applicationId "com.diwanji.dkart"
+                  minSdk 24
+                  targetSdk 34
+                  versionCode 1
+                  versionName "1.0"
+              }
+
+              buildTypes {
+                  release {
+                      minifyEnabled false
+                  }
+              }
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+
+          dependencies {
+              implementation 'androidx.appcompat:appcompat:1.6.1'
+              implementation 'com.google.android.material:material:1.11.0'
+              implementation 'androidx.recyclerview:recyclerview:1.3.2'
+              implementation 'androidx.cardview:cardview:1.0.0'
+              implementation 'com.android.volley:volley:1.2.1'
+              implementation 'com.github.bumptech.glide:glide:4.16.0'
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/AndroidManifest.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+              <uses-permission android:name="android.permission.INTERNET" />
+              <application
+                  android:allowBackup="true"
+                  android:label="D-Kart"
+                  android:supportsRtl="true"
+                  android:usesCleartextTraffic="true"
+                  android:theme="@style/Theme.DKart">
+                  <activity
+                      android:name=".MainActivity"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN" />
+                          <category android:name="android.intent.category.LAUNCHER" />
+                      </intent-filter>
+                  </activity>
+              </application>
+          </manifest>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/values/strings.xml
+          <resources>
+              <string name="app_name">D-Kart</string>
+          </resources>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/values/themes.xml
+          <resources>
+              <style name="Theme.DKart" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+                  <item name="colorPrimary">#1E3A8A</item>
+                  <item name="colorPrimaryVariant">#172554</item>
+                  <item name="colorSecondary">#F97316</item>
+              </style>
+          </resources>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/activity_main.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+              android:layout_width="match_parent"
+              android:layout_height="match_parent"
+              android:orientation="vertical"
+              android:background="#F3F4F6">
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="56dp"
+                  android:background="#1E3A8A"
+                  android:gravity="center_vertical"
+                  android:paddingHorizontal="16dp">
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:text="D-Kart"
+                      android:textColor="#FFFFFF"
+                      android:textSize="22sp"
+                      android:textStyle="bold" />
+
+                  <TextView
+                      android:layout_width="wrap_content"
+                      android:layout_height="wrap_content"
+                      android:layout_marginStart="8dp"
+                      android:text="Shop &amp; Earn"
+                      android:textColor="#F97316"
+                      android:textSize="14sp"
+                      android:textStyle="bold" />
+              </LinearLayout>
+
+              <androidx.recyclerview.widget.RecyclerView
+                  android:id="@+id/recyclerProducts"
+                  android:layout_width="match_parent"
+                  android:layout_height="0dp"
+                  android:layout_weight="1"
+                  android:padding="6dp" />
+          </LinearLayout>
+          EOF
+
+          cat << 'EOF' > app/src/main/res/layout/item_product.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
+              xmlns:app="http://schemas.android.com/apk/res-auto"
+              android:layout_width="match_parent"
+              android:layout_height="wrap_content"
+              android:layout_margin="8dp"
+              app:cardCornerRadius="10dp"
+              app:cardElevation="4dp">
+
+              <LinearLayout
+                  android:layout_width="match_parent"
+                  android:layout_height="wrap_content"
+                  android:orientation="vertical"
+                  android:padding="12dp">
+
+                  <ImageView
+                      android:id="@+id/imgProduct"
+                      android:layout_width="match_parent"
+                      android:layout_height="160dp"
+                      android:scaleType="centerCrop"
+                      android:background="#E5E7EB" />
+
+                  <TextView
+                      android:id="@+id/txtTitle"
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="8dp"
+                      android:text="Product Name"
+                      android:textColor="#111827"
+                      android:textSize="16sp"
+                      android:textStyle="bold" />
+
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="4dp"
+                      android:orientation="horizontal"
+                      android:gravity="center_vertical">
+
+                      <TextView
+                          android:id="@+id/txtPrice"
+                          android:layout_width="0dp"
+                          android:layout_height="wrap_content"
+                          android:layout_weight="1"
+                          android:text="₹499"
+                          android:textColor="#1E3A8A"
+                          android:textSize="18sp"
+                          android:textStyle="bold" />
+
+                      <TextView
+                          android:id="@+id/txtCommission"
+                          android:layout_width="wrap_content"
+                          android:layout_height="wrap_content"
+                          android:background="#FEF3C7"
+                          android:padding="4dp"
+                          android:text="Earn 5%"
+                          android:textColor="#D97706"
+                          android:textSize="12sp"
+                          android:textStyle="bold" />
+                  </LinearLayout>
+
+                  <LinearLayout
+                      android:layout_width="match_parent"
+                      android:layout_height="wrap_content"
+                      android:layout_marginTop="10dp"
+                      android:orientation="horizontal">
+
+                      <Button
+                          android:id="@+id/btnBuy"
+                          android:layout_width="0dp"
+                          android:layout_height="wrap_content"
+                          android:layout_weight="1"
+                          android:layout_marginEnd="6dp"
+                          android:backgroundTint="#1E3A8A"
+                          android:text="Buy Now"
+                          android:textColor="#FFFFFF" />
+
+                      <Button
+                          android:id="@+id/btnShareEarn"
+                          android:layout_width="0dp"
+                          android:layout_height="wrap_content"
+                          android:layout_weight="1"
+                          android:backgroundTint="#F97316"
+                          android:text="Share &amp; Earn"
+                          android:textColor="#FFFFFF" />
+                  </LinearLayout>
+              </LinearLayout>
+          </androidx.cardview.widget.CardView>
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/diwanji/dkart/Product.java
+          package com.diwanji.dkart;
+
+          public class Product {
+              public int id;
+              public String title, price, commission, image;
+
+              public Product(int id, String title, String price, String commission, String image) {
+                  this.id = id;
+                  this.title = title;
+                  this.price = price;
+                  this.commission = commission;
+                  this.image = image;
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/diwanji/dkart/ProductAdapter.java
+          package com.diwanji.dkart;
+
+          import android.content.Context;
+          import android.content.Intent;
+          import android.view.LayoutInflater;
+          import android.view.View;
+          import android.view.ViewGroup;
+          import android.widget.Button;
+          import android.widget.ImageView;
+          import android.widget.TextView;
+          import android.widget.Toast;
+          import androidx.annotation.NonNull;
+          import androidx.recyclerview.widget.RecyclerView;
+          import com.bumptech.glide.Glide;
+          import java.util.List;
+
+          public class ProductAdapter extends RecyclerView.Adapter<ProductAdapter.ViewHolder> {
+
+              private Context context;
+              private List<Product> productList;
+              private String baseImageUrl = "http://10.0.2.2/dkart/assets/";
+              private String userRefCode = "DK101";
+
+              public ProductAdapter(Context context, List<Product> productList) {
+                  this.context = context;
+                  this.productList = productList;
+              }
+
+              @NonNull
+              @Override
+              public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+                  View view = LayoutInflater.from(context).inflate(R.layout.item_product, parent, false);
+                  return new ViewHolder(view);
+              }
+
+              @Override
+              public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
+                  Product p = productList.get(position);
+                  holder.txtTitle.setText(p.title);
+                  holder.txtPrice.setText("₹" + p.price);
+                  holder.txtCommission.setText("Earn " + p.commission + "%");
+
+                  if (p.image != null && p.image.startsWith("http")) {
+                      Glide.with(context).load(p.image).into(holder.imgProduct);
+                  } else if (p.image != null && !p.image.isEmpty()) {
+                      Glide.with(context).load(baseImageUrl + p.image).into(holder.imgProduct);
+                  }
+
+                  holder.btnBuy.setOnClickListener(v ->
+                      Toast.makeText(context, p.title + " Cart mein add ho gaya!", Toast.LENGTH_SHORT).show()
+                  );
+
+                  holder.btnShareEarn.setOnClickListener(v -> {
+                      String shareText = "Check out " + p.title + " only at ₹" + p.price +
+                              " on D-Kart! Order here: https://dkart.in/product.php?id=" + p.id + "&ref=" + userRefCode;
+                      Intent shareIntent = new Intent(Intent.ACTION_SEND);
+                      shareIntent.setType("text/plain");
+                      shareIntent.putExtra(Intent.EXTRA_TEXT, shareText);
+                      context.startActivity(Intent.createChooser(shareIntent, "Share Affiliate Link via"));
+                  });
+              }
+
+              @Override
+              public int getItemCount() {
+                  return productList.size();
+              }
+
+              public static class ViewHolder extends RecyclerView.ViewHolder {
+                  ImageView imgProduct;
+                  TextView txtTitle, txtPrice, txtCommission;
+                  Button btnBuy, btnShareEarn;
+
+                  public ViewHolder(@NonNull View itemView) {
+                      super(itemView);
+                      imgProduct = itemView.findViewById(R.id.imgProduct);
+                      txtTitle = itemView.findViewById(R.id.txtTitle);
+                      txtPrice = itemView.findViewById(R.id.txtPrice);
+                      txtCommission = itemView.findViewById(R.id.txtCommission);
+                      btnBuy = itemView.findViewById(R.id.btnBuy);
+                      btnShareEarn = itemView.findViewById(R.id.btnShareEarn);
+                  }
+              }
+          }
+          EOF
+
+          cat << 'EOF' > app/src/main/java/com/diwanji/dkart/MainActivity.java
+          package com.diwanji.dkart;
+
+          import android.os.Bundle;
+          import android.widget.Toast;
+          import androidx.appcompat.app.AppCompatActivity;
+          import androidx.recyclerview.widget.LinearLayoutManager;
+          import androidx.recyclerview.widget.RecyclerView;
+          import com.android.volley.Request;
+          import com.android.volley.RequestQueue;
+          import com.android.volley.toolbox.JsonObjectRequest;
+          import com.android.volley.toolbox.Volley;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+          import java.util.ArrayList;
+          import java.util.List;
+
+          public class MainActivity extends AppCompatActivity {
+
+              private RecyclerView recyclerView;
+              private ProductAdapter adapter;
+              private List<Product> productList = new ArrayList<>();
+
+              private static final String API_URL = "http://10.0.2.2/dkart/api/products.php";
+
+              @Override
+              protected void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  setContentView(R.layout.activity_main);
+
+                  recyclerView = findViewById(R.id.recyclerProducts);
+                  recyclerView.setLayoutManager(new LinearLayoutManager(this));
+                  adapter = new ProductAdapter(this, productList);
+                  recyclerView.setAdapter(adapter);
+
+                  loadProducts();
+              }
+
+              private void loadProducts() {
+                  RequestQueue queue = Volley.newRequestQueue(this);
+                  JsonObjectRequest request = new JsonObjectRequest(Request.Method.GET, API_URL, null,
+                      response -> {
+                          try {
+                              if (response.getString("status").equals("success")) {
+                                  JSONArray data = response.getJSONArray("data");
+                                  productList.clear();
+                                  for (int i = 0; i < data.length(); i++) {
+                                      JSONObject obj = data.getJSONObject(i);
+                                      productList.add(new Product(
+                                          obj.getInt("id"),
+                                          obj.getString("title"),
+                                          obj.getString("price"),
+                                          obj.getString("commission_percent"),
+                                          obj.getString("image")
+                                      ));
+                                  }
+                                  adapter.notifyDataSetChanged();
+                              }
+                          } catch (Exception e) {
+                              loadDemoProducts();
+                          }
+                      },
+                      error -> {
+                          Toast.makeText(this, "Demo Mode: Server connect hone par live products dikhenge", Toast.LENGTH_SHORT).show();
+                          loadDemoProducts();
+                      }
+                  );
+                  queue.add(request);
+              }
+
+              private void loadDemoProducts() {
+                  productList.clear();
+                  productList.add(new Product(1, "Wireless Bluetooth Earbuds", "999", "8", ""));
+                  productList.add(new Product(2, "Men's Cotton Casual Shirt", "599", "10", ""));
+                  productList.add(new Product(3, "Smart Fitness Watch", "1499", "7", ""));
+                  adapter.notifyDataSetChanged();
+              }
+          }
+          EOF
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.4'
+
+      - name: Build Debug APK
+        run: gradle assembleDebug
+
+      - name: Upload D-Kart APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: D-Kart-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
